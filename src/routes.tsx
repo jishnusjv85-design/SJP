@@ -151,7 +151,7 @@ function LanguageProvider() {
   );
   const brand = (
     <Link className="brand" to="/" aria-label="SJPP Kerala">
-      <span>SJPP</span>{" "}
+      <img src="/sjp-logo.webp" width="64" height="64" alt="" />
       {t("Kerala|കേരളം")}
     </Link>
   );
@@ -187,7 +187,7 @@ function LanguageProvider() {
         <D.Portal>
           <D.Overlay className="shade" />
           <D.Content className="drawer">
-            <D.Title>SJPP Kerala</D.Title>
+            <D.Title className="menu-title">{brand}</D.Title>
             <D.Close>
               <X />
             </D.Close>

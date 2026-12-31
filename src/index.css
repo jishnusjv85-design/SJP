@@ -270,9 +270,6 @@ button,.btn,.utility,.utility a,aside,header,nav,.row,.textlink{display:flex;ali
 aside{gap:22px}
 .lang{border-left:1px solid #ffffff60;padding-left:22px}
 header{background:#fffefa;position:sticky;top:0;z-index:3;min-height:82px;border-bottom:1px solid var(--rule)}
-.brand{font:400 27px "DM Serif Display","Noto Sans Malayalam",serif;letter-spacing:-1px;white-space:nowrap}
-.brand span{font-size:35px}
-.brand span:after{content:'';display:inline-block;background:#ed793c;width:7px;height:7px;margin:0 2px 0 3px}
 nav{gap:clamp(14px,2.1vw,38px)}
 nav a{padding:9px 0;border-bottom:2px solid transparent}
 nav a:hover,nav a.active{border-color:var(--accent)}
@@ -395,4 +392,26 @@ textarea{min-height:140px}
 @media(prefers-reduced-motion:no-preference){
  .arrive{animation:rise .35s ease-out}
  @keyframes rise{from{transform:translateY(8px);opacity:.5}}
+}
+
+.brand {
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  white-space:nowrap;
+  font:400 27px "DM Serif Display","Noto Sans Malayalam",serif;
+  letter-spacing:-1px;
+}
+.brand img,.account-logo {
+  display:block;
+  object-fit:cover;
+  object-position:53% center;
+  border-radius:9px;
+}
+header .brand img,.drawer .brand img {mix-blend-mode:multiply}
+.menu-title {margin:0 0 25px}
+.account-logo {margin-bottom:22px}
+@media(max-width:930px){
+ .brand img{width:53px;height:53px}
+ .brand{font-size:24px;gap:7px}
 }

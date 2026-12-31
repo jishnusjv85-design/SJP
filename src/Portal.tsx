@@ -193,7 +193,7 @@ export function Portal({ page }) {
     return (
       <div className="split">
         <div>
-          <small>SJPP Kerala</small>
+          <img className="account-logo" src="/sjp-logo.webp" width="84" height="84" alt="SJP Kerala" />
           <h1>{t("Applicant account|അപേക്ഷകന്റെ അക്കൗണ്ട്")}</h1>
         </div>
         <form onSubmit={submit("applicant-login")}>
