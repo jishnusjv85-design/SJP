@@ -1,0 +1,7 @@
+project_id="sjpp-kerala"
+[auth]
+enable_signup=false
+[functions.register-applicant]
+verify_jwt=false
+[functions.applicant-login]
+verify_jwt=false

@@ -1,0 +1,2 @@
+create function check_registration_availability(p_email text,p_phone text) returns jsonb language sql security definer set search_path=public as $$select jsonb_build_object('email_taken',exists(select from profiles where email=lower(trim(p_email))),'phone_taken',exists(select from registrations where phone=p_phone))$$;
+grant execute on function check_registration_availability(text,text) to anon,authenticated;

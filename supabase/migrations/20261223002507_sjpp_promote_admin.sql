@@ -1,0 +1,1 @@
+update profiles set role='admin' where email=nullif(lower(trim(current_setting('sjpp.admin_email',true))), '') and id in(select id from auth.users where email_confirmed_at is not null and email=nullif(lower(trim(current_setting('sjpp.admin_email',true))), ''));
