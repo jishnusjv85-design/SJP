@@ -1,12 +1,7 @@
-import React, { useState as S, useEffect as E } from "react";
-import { useSite, wa } from "./routes";
-import { createClient } from "@supabase/supabase-js";
-import { Link, useNavigate } from "react-router-dom";
-export const env = import.meta.env,
-  db =
-    env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY
-      ? createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY)
-      : null;
+import React,{useEffect,useState} from 'react';
+import {Link,useLocation,useNavigate} from 'react-router-dom';
+import {useSite} from './routes';
+import {Download,LockKeyhole} from 'lucide-react';
 export const options = {
   district:
     "Thiruvananthapuram,Kollam,Pathanamthitta,Alappuzha,Kottayam,Idukki,Ernakulam,Thrissur,Palakkad,Malappuram,Kozhikode,Wayanad,Kannur,Kasaragod|തിരുവനന്തപുരം,കൊല്ലം,പത്തനംതിട്ട,ആലപ്പുഴ,കോട്ടയം,ഇടുക്കി,എറണാകുളം,തൃശ്ശൂർ,പാലക്കാട്,മലപ്പുറം,കോഴിക്കോട്,വയനാട്,കണ്ണൂർ,കാസർഗോഡ്",
@@ -15,457 +10,135 @@ export const options = {
   work_experience:
     "Fresher,Under 1 year,1–3 years,3–5 years,5–10 years,Over 10 years|തുടക്കക്കാരൻ,ഒരു വർഷത്തിൽ താഴെ,1–3 വർഷം,3–5 വർഷം,5–10 വർഷം,10 വർഷത്തിൽ കൂടുതൽ",
 };
-const labels = {
-  full_name: "Full name|പൂർണ്ണനാമം",
-  email: "Email|ഇമെയിൽ",
-  phone: "Mobile (+91)|മൊബൈൽ (+91)",
-  date_of_birth: "Date of birth|ജനനത്തീയതി",
-  district: "District|ജില്ല",
-  qualification: "Qualification|വിദ്യാഭ്യാസം",
-  skills: "Skills|കഴിവുകൾ",
-  job_interests: "Job interests|തൊഴിൽ താൽപര്യങ്ങൾ",
-  work_experience: "Experience|പ്രവൃത്തിപരിചയം",
-  password: "Password (12+ characters)|പാസ്‌വേഡ് (12 അക്ഷരമെങ്കിലും)",
+const site='https://sjpp-kerala-welfare.sizedbuttercup2048.chatgpt.site';
+const errors={
+ offline:'Membership service unavailable. Please try again later.|അംഗത്വ സേവനം ഇപ്പോൾ ലഭ്യമല്ല.',
+ invalid:'Check the required details and try again.|വിവരങ്ങൾ പരിശോധിക്കുക.',
+ duplicate:'This member, receipt or service registration is already recorded.|അംഗത്വം, രസീത് അല്ലെങ്കിൽ അപേക്ഷ നേരത്തേ രേഖപ്പെടുത്തിയിട്ടുണ്ട്.',
+ denied:'An approved membership and the correct account are required.|അംഗീകൃത അംഗത്വവും ശരിയായ അക്കൗണ്ടും ആവശ്യമാണ്.',
+ changed:'Details changed. Refresh before continuing.|വിവരങ്ങൾ മാറിയിട്ടുണ്ട്. പേജ് വീണ്ടും തുറക്കുക.',
+ guardian:'Guardian consent is required.|രക്ഷിതാവിന്റെ സമ്മതം ആവശ്യമാണ്.',
+ age:'Check the age group and date of birth.|പ്രായവും ജനനത്തീയതിയും പരിശോധിക്കുക.',
+ pdf:'Choose a PDF up to 2 MB.|2 MB വരെയുള്ള PDF തിരഞ്ഞെടുക്കുക.'
 };
-const states = [
-  "registered",
-  "profile_review",
-  "skill_matching",
-  "placement_support",
-];
-const names = [
-  "Registered|രജിസ്റ്റർ ചെയ്തു",
-  "Profile review|പരിശോധന",
-  "Skill matching|കഴിവ് വിലയിരുത്തൽ",
-  "Placement support|നിയമന സഹായം",
-];
-export function Portal({ page }) {
-  const { t } = useSite(),
-    nav = useNavigate(),
-    [record, R] = S<any>(),
-    [result, B] = S<any>(),
-    [busy, P] = S(false),
-    [error, F] = S(""),
-    [dup, U] = S(""),
-    [step, W] = S(0);
-  const offline =
-    "Online service unavailable. Please try again later.|ഓൺലൈൻ സേവനം ലഭ്യമല്ല. പിന്നീട് ശ്രമിക്കുക.";
-  const duplicate =
-    "Email or phone already registered.|ഇമെയിൽ അല്ലെങ്കിൽ ഫോൺ നേരത്തെ രജിസ്റ്റർ ചെയ്തു.";
-  const notice = (
-    <p role="status">
-      {t(
-        "Online submission is temporarily unavailable. You can review the form. No information will be saved or payment taken.|ഓൺലൈൻ സമർപ്പണം താൽക്കാലികമായി ലഭ്യമല്ല. ഫോം പരിശോധിക്കാം. വിവരങ്ങൾ സൂക്ഷിക്കുകയോ പണം ഈടാക്കുകയോ ചെയ്യില്ല.",
-      )}
-    </p>
-  );
-  const status = (r) =>
-    r && (
-      <div className="panel">
-        <h3>{r.registration_id}</h3>
-        {r.registration_id && (
-          <button
-            onClick={() => navigator.clipboard.writeText(r.registration_id)}
-          >
-            {t("Copy ID|ഐഡി പകർത്തുക")}
-          </button>
-        )}
-        {r.created_at && new Date(r.created_at).toLocaleString()}
-        <ol>
-          {states.map((s, j) => (
-            <li key={s}>
-              {s === r.status ? (
-                <b>
-                  <u>{t(names[j])}</u>
-                </b>
-              ) : (
-                t(names[j])
-              )}
-            </li>
-          ))}
-        </ol>
-      </div>
-    );
-  async function leave() {
-    await db?.auth.signOut();
-    nav("/login", { replace: true });
-  }
-  E(() => {
-    if (page < 8) return;
-    if (!db) {
-      nav("/login", { replace: true });
-      return;
-    }
-    (async () => {
-      const u = (await db.auth.getUser()).data.user;
-      if (!u) return leave();
-      if (page === 9) {
-        let a = await db.rpc("admin_dashboard_stats");
-        if (!a.data) return leave();
-        R(a.data);
-      } else {
-        let a = await db
-          .from("registrations")
-          .select("*")
-          .eq("user_id", u.id)
-          .single();
-        if (!a.data) return leave();
-        R(a.data);
-      }
-    })();
-  }, [page]);
-  async function check(f: FormData) {
-    if (!db) return false;
-    let { data, error } = await db.rpc("check_registration_availability", {
-      p_email: String(f.get("email")).trim().toLowerCase(),
-      p_phone: "+91" + f.get("phone"),
-    });
-    if (error) throw error;
-    let bad = data.email_taken || data.phone_taken;
-    U(bad ? duplicate : "");
-    return bad;
-  }
-  const submit = (kind) => async (e) => {
-    e.preventDefault();
-    if (busy || (!db && (kind !== "register-applicant" || step))) return;
-    const f = new FormData(e.currentTarget);
-    P(true);
-    F("");
-    try {
-      if (kind === "track") {
-        B(null);
-        let r = await db.rpc("get_registration_status", {
-          p_registration_id: String(f.get("id")).trim().toUpperCase(),
-          p_email: String(f.get("email")).trim().toLowerCase(),
-        });
-        if (r.error) throw r.error;
-        if (!r.data) F("No matching registration.|രജിസ്ട്രേഷൻ കണ്ടെത്തിയില്ല.");
-        else B({ status: r.data });
-        return;
-      }
-      if (kind === "register-applicant") {
-        if (await check(f)) return;
-        if (!step) {
-          W(1);
-          document.getElementById("register")?.scrollIntoView();
-          return;
-        }
-        const file = f.get("resume") as File;
-        if (
-          file.size > 2097152 ||
-          (file.size && file.type !== "application/pdf")
-        )
-          return F("Choose a PDF up to 2 MB.|2 MB വരെയുള്ള PDF തിരഞ്ഞെടുക്കുക.");
-      }
-      let { data, error } = await db.functions.invoke(kind, { body: f });
-      if (error) {
-        let reason = await error.context?.json?.();
-        return F(
-          reason?.code === "duplicate"
-            ? duplicate
-            : reason?.code === "rate_limited"
-              ? "Try again later.|പിന്നീട് ശ്രമിക്കുക."
-              : reason?.code === "invalid_login"
-                ? "Invalid login.|ലോഗിൻ വിവരങ്ങൾ തെറ്റാണ്."
-                : reason?.code === "validation_failed"
-                  ? "Check your details.|വിവരങ്ങൾ പരിശോധിക്കുക."
-                  : offline,
-        );
-      }
-      if (kind === "applicant-login") {
-        let s = await db.auth.setSession(data);
-        if (s.error) throw s.error;
-        let p = await db
-          .from("profiles")
-          .select("role")
-          .eq("id", s.data.user.id)
-          .single();
-        nav(p.data?.role === "admin" ? "/dashboard" : "/account");
-      } else R(data);
-    } catch {
-      F(offline);
-    } finally {
-      P(false);
-    }
-  };
-  const err = error === offline ? notice : <p role="alert">{t(error)}</p>;
-  if (page === 7)
-    return (
-      <div className="split">
-        <div>
-          <img className="account-logo" src="/sjp-logo.webp" width="84" height="84" alt="SJP Kerala" />
-          <h1>{t("Applicant account|അപേക്ഷകന്റെ അക്കൗണ്ട്")}</h1>
-        </div>
-        <form onSubmit={submit("applicant-login")}>
-          <h2>{t("Login|ലോഗിൻ")}</h2>
-          {!db && <p role="status">{t("Sign-in is unavailable. Please contact SJPP for application enquiries.|ഇപ്പോൾ ലോഗിൻ ചെയ്യാൻ കഴിയില്ല. അപേക്ഷയെക്കുറിച്ച് എസ്‌ജെപിപിയെ ബന്ധപ്പെടുക.")} <Link to="/contact">{t("Contact|ബന്ധപ്പെടുക")}</Link></p>}
-          <label>
-            {t(
-              "Email, registration ID or username|ഇമെയിൽ, രജിസ്ട്രേഷൻ ഐഡി അല്ലെങ്കിൽ ഉപയോക്തൃനാമം",
-            )}
-            <input name="identifier" required disabled={!db} />
-          </label>
-          <label>
-            {t("Password|പാസ്‌വേഡ്")}
-            <input type="password" required name="password" disabled={!db} />
-          </label>
-          {err}
-          <button disabled={!db || busy} className="btn">
-            {t("Sign in|പ്രവേശിക്കുക")}
-          </button>
-        </form>
-      </div>
-    );
-  if (page > 7)
-    return (
-      <>
-        {record &&
-          (page === 8 ? (
-            <>
-              {status(record)}
-              {Object.keys(labels)
-                .slice(0, -1)
-                .map((k) => (
-                  <p key={k}>
-                    {t(labels[k])} · {record[k]}
-                  </p>
-                ))}
-            </>
-          ) : (
-            <>
-              <p>{t("Read only|വായിക്കാൻ മാത്രം")}</p>
-              <div className="grid">
-                {states.map((s, j) => (
-                  <div className="card" key={s}>
-                    {j ? t(names[j]) : t("Total registrations|ആകെ രജിസ്ട്രേഷൻ")}
-                    <h2>{j ? record.by_status[s] || 0 : record.total}</h2>
-                  </div>
-                ))}
-              </div>
-              {options.district
-                .split("|")[0]
-                .split(",")
-                .map((d, j) => (
-                  <p key={d}>
-                    {t(options.district).split(",")[j]} ·{" "}
-                    {record.by_district[d] || 0}
-                  </p>
-                ))}
-            </>
-          ))}
-        <button className="btn" onClick={leave}>
-          {t("Logout|പുറത്തുകടക്കുക")}
-        </button>
-      </>
-    );
-  let date = new Date(Date.now() + 19800000);
-  date.setUTCFullYear(date.getUTCFullYear() - 18);
-  return (
-    <>
-      <p>
-        {t(
-          "Age 18 or above. All education levels welcome, including no formal schooling. Placement is not guaranteed.|18 വയസ്സ് തികഞ്ഞവർക്ക് വിദ്യാഭ്യാസ യോഗ്യതയില്ലെങ്കിലും അപേക്ഷിക്കാം. ജോലി ഉറപ്പില്ല.",
-        )}
-      </p>
-      <>
-        <div className="row">
-          <a href="#register" className="btn">
-            {t("Register for free|സൗജന്യമായി രജിസ്റ്റർ ചെയ്യുക")}
-          </a>
-          {db && (
-            <a href="#track">
-              <u>{t("Check status|നില അറിയുക")}</u>
-            </a>
-          )}
-        </div>
-        <div className="grid">
-          {[
-            "Register|രജിസ്റ്റർ ചെയ്യുക",
-            "Profile review|വിവര പരിശോധന",
-            "Skill matching|കഴിവ് പരിശോധന",
-            "Placement support|തൊഴിൽ സഹായം",
-          ].map((a) => (
-            <b key={a}>{t(a)}</b>
-          ))}
-        </div>
-        <form
-          className="panel"
-          id="register"
-          onSubmit={submit("register-applicant")}
-        >
-          <div className="feeHeading">
-            <h2>{t("Job registration|തൊഴിൽ രജിസ്ട്രേഷൻ")}</h2>
-            <b>
-              {t("Free|സൗജന്യം")}
-            </b>
-          </div>
-          <p>
-            {t(
-              "Registration is free for candidates aged 18 and above. No payment is required to apply. Registration does not guarantee a job.|18 വയസ്സ് തികഞ്ഞവർക്ക് സൗജന്യമായി രജിസ്റ്റർ ചെയ്യാം. അപേക്ഷിക്കാൻ പണം നൽകേണ്ടതില്ല. ജോലി ഉറപ്പില്ല.",
-            )}
-          </p>
-          <p className="cardPrice">
-            <strong>{t("Membership & job card|അംഗത്വവും ജോബ് കാർഡും")}</strong>
-            <b>{t("₹100 total per candidate|ഒരാൾക്ക് ആകെ ₹100")}</b>
-          </p>
-          {!record && (
-            <h3>
-              {step
-                ? t("2 of 2 · Skills and experience|2 / 2 · കഴിവുകളും പരിചയവും")
-                : t("1 of 2 · Personal details|1 / 2 · വ്യക്തിഗത വിവരങ്ങൾ")}
-            </h3>
-          )}
-          {!db && notice}
-          {record ? (
-            status(record)
-          ) : (
-            <fieldset
-              disabled={busy}
-              style={{ border: 0, minWidth: 0, padding: 0 }}
-            >
-              {[0, 1].map((j) => (
-                <div
-                  key={j}
-                  className="fields"
-                  style={{ display: j === step ? "grid" : "none" }}
-                >
-                  {Object.keys(labels)
-                    .filter((k) => db || k !== "password")
-                    .slice(j * 5, j * 5 + 5)
-                    .map((k) => (
-                      <label key={k}>
-                        {t(labels[k])}
-                        {options[k] ? (
-                          <select name={k} required={j === step}>
-                            <option value="">—</option>
-                            {t(options[k])
-                              .split(",")
-                              .map((v, i) => (
-                                <option
-                                  key={v}
-                                  value={options[k].split("|")[0].split(",")[i]}
-                                >
-                                  {v}
-                                </option>
-                              ))}
-                          </select>
-                        ) : (
-                          <input
-                            name={k}
-                            required={j === step}
-                            maxLength={500}
-                            type={
-                              {
-                                email: "email",
-                                phone: "tel",
-                                password: "password",
-                                date_of_birth: "date",
-                              }[k] || "text"
-                            }
-                            minLength={k === "password" ? 12 : 1}
-                            max={
-                              k === "date_of_birth"
-                                ? date.toISOString().slice(0, 10)
-                                : undefined
-                            }
-                            pattern={
-                              k === "phone" ? "[6-9][0-9]{9}" : undefined
-                            }
-                            onBlur={(e) => {
-                              if (["email", "phone"].includes(k))
-                                check(new FormData(e.target.form)).catch(() =>
-                                  F(offline),
-                                );
-                            }}
-                          />
-                        )}
-                      </label>
-                    ))}
-                </div>
-              ))}
-              {dup && (
-                <Link to="/employment#track">
-                  {t(dup)} {t("Check status|നില അറിയുക")}
-                </Link>
-              )}
-              {!!step && (
-                <>
-                  <label>
-                    {t("Optional résumé|ബയോഡാറ്റ (നിർബന്ധമില്ല)")} · PDF ≤ 2 MB
-                    <input name="resume" type="file" accept="application/pdf" />
-                  </label>
-                  <input type="checkbox" required name="terms" />{" "}
-                  {t("I accept|അംഗീകരിക്കുന്നു")}{" "}
-                  <Link target="_blank" to="/terms">
-                    {t("Terms|നിബന്ധനകൾ")}
-                  </Link>{" "}
-                  &{" "}
-                  <Link target="_blank" to="/privacy">
-                    {t("Privacy Policy|സ്വകാര്യതാ നയം")}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      W(0);
-                      document.getElementById("register")?.scrollIntoView();
-                    }}
-                  >
-                    {t("Back|തിരികെ")}
-                  </button>
-                </>
-              )}
-              <button disabled={!!step && !db} className="btn">
-                {t(
-                  step && !db
-                    ? "Submission unavailable|സമർപ്പണം ലഭ്യമല്ല"
-                    : step
-                      ? "Submit registration|സമർപ്പിക്കുക"
-                      : "Continue|തുടരുക",
-                )}
-              </button>
-            </fieldset>
-          )}
-          {err}
-        </form>
-        {db && (
-          <form className="panel" id="track" onSubmit={submit("track")}>
-            <h2>{t("Check status|നില അറിയുക")}</h2>
-            {!db && notice}
-            <input
-              name="id"
-              required
-              disabled={!db}
-              placeholder={t("Registration ID|രജിസ്ട്രേഷൻ ഐഡി")}
-            />
-            <input
-              name="email"
-              type="email"
-              required
-              disabled={!db}
-              placeholder={t(labels.email)}
-            />
-            <button disabled={!db || busy} className="btn">
-              {t("Track application|അപേക്ഷയുടെ നില")}
-            </button>
-            {err}
-            {status(result)}
-          </form>
-        )}
-      </>
-      <h2>{t("Work sectors|തൊഴിൽ മേഖലകൾ")}</h2>
-      <h2>{t("Types of work|തൊഴിൽ മേഖലകൾ")}</h2>
-      <div className="grid sectors">
-        {t(
-          "Electrical,Plumbing,Carpentry,Tailoring,Hospitality,Retail,Delivery,Driving,IT support,Repairs,Manufacturing,Farming,Plantation,Administration,Accounts,Customer service|ഇലക്ട്രിക്കൽ,പ്ലംബിങ്,മരപ്പണി,തയ്യൽ,ഹോട്ടൽ,വ്യാപാരം,വിതരണം,ഡ്രൈവിങ്,ഐടി,അറ്റകുറ്റപ്പണി,നിർമാണം,കൃഷി,തോട്ടം,ഭരണം,അക്കൗണ്ട്സ്,ഉപഭോക്തൃ സേവനം",
-        )
-          .split(",")
-          .map((a, i) => (
-            <div key={a}>
-
-              {a}
-            </div>
-          ))}
-      </div>
-    </>
-  );
+const services={employment:'Job registration|തൊഴിൽ രജിസ്ട്രേഷൻ',student:'Student support|വിദ്യാർത്ഥി സഹായം',social:'Social service|സാമൂഹിക സേവനം'};
+const statusText={received:'Received|ലഭിച്ചു',review:'Under review|പരിശോധനയിൽ',matched:'Matched|അനുയോജ്യമായ അവസരം കണ്ടെത്തി',completed:'Completed|പൂർത്തിയായി'};
+const fields={qualification:'Qualification|വിദ്യാഭ്യാസം',skills:'Skills|കഴിവുകൾ',interests:'Preferred jobs|തൊഴിൽ താൽപര്യങ്ങൾ',work_experience:'Experience|പ്രവൃത്തിപരിചയം',grade:'Class or course|ക്ലാസ് അല്ലെങ്കിൽ കോഴ്സ്',support:'Support requested|ആവശ്യമായ സഹായം'};
+function download(url:string,name:string){const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+async function card(m){
+ if(!m.approved)return;
+ const img=new Image();img.src='/sjp-logo.webp';await img.decode();await document.fonts.ready;
+ const c=document.createElement('canvas');c.width=1080;c.height=680;
+ const g=c.getContext('2d')!;
+ function rect(color,x,y,w,h){g.fillStyle=color;g.fillRect(x,y,w,h)}
+ function write(text,x,y,size,color='#103e34',width=950){
+  g.fillStyle=color;g.font='700 '+size+'px Manrope, "Noto Sans Malayalam", sans-serif';g.fillText(text,x,y,width)
+ }
+ rect('#fffefa',0,0,1080,680);rect('#0a3b32',0,0,1080,183);rect('#e77c3e',0,183,1080,8);
+ g.drawImage(img,72,23,354,354,53,25,132,132);
+ write('Sadharan Janatha Parivar Party',214,83,44,'white',830);
+ write('KERALA    /    MEMBERSHIP CARD',214,137,26,'#d7eae3');
+ write(m.name,55,297,58);write(m.id,55,365,37);
+ write('DISTRICT',55,463,23);write(m.district,55,517,35);
+ write('MEMBER SINCE',680,463,23);write(m.approved.slice(0,10),680,517,35);
+ rect('#eaf3ed',0,581,1080,99);write('For SJP membership only. Not a government ID.',55,642,26);
+ c.toBlob(b=>{if(b)download(URL.createObjectURL(b),m.id+'.png')});
+}
+export function Portal({page}){
+ const {t}=useSite(),nav=useNavigate(),loc=useLocation();
+ const [data,set]=useState<any>(),[busy,wait]=useState(false),[error,err]=useState(''),[note,say]=useState(''),[student,change]=useState(false);
+ const review=page===9;
+ async function refresh(){
+  const r=await fetch('/api/state'+(review?'?review=1':''),{cache:'no-store'});
+  if(!r.ok||!r.headers.get('content-type')?.includes('application/json'))throw Error('offline');
+  const d=await r.json();if(!Array.isArray(d.members))throw Error('offline');set(d)
+ }
+ useEffect(()=>{refresh().catch(()=>err('offline'))},[]);
+ const submit=(action:string)=>async(e)=>{
+  e.preventDefault();if(busy)return;const f=new FormData(e.currentTarget);wait(true);say('');err('');
+  try{
+   const r=await fetch('/api/'+action,{method:'POST',headers:{'X-SJP':'1'},body:f});
+   if(!r.ok)throw Error((await r.json()).error);
+   if(action==='resume'){download(URL.createObjectURL(await r.blob()),'resume.pdf');return}
+   if(!(await r.json()).ok)throw Error('offline');
+   if(action==='join'||action==='apply'){nav('/account');return}
+   await refresh();say('Saved|സൂക്ഷിച്ചു')
+  }catch(ex){err(ex.message||'offline')}finally{wait(false)}
+ };
+ const message=error?<p role="alert">{t(errors[error]||errors.offline)}</p>:note?<p role="status">{t(note)}</p>:null;
+ const join=<Link className="btn" to="/membership">{t('Apply for membership|അംഗത്വത്തിന് അപേക്ഷിക്കുക')}</Link>;
+ const account=<Link className="textlink" to="/account">{t('My memberships & ID cards|അംഗത്വവും ഐഡി കാർഡുകളും')}</Link>;
+ if(!data)return <div className="memberBox">{error?<><p>{t(errors.offline)}</p>{location.origin!==site&&<a className="btn" href={site+loc.pathname}>{t('Open membership portal|അംഗത്വ പോർട്ടൽ തുറക്കുക')}</a>}</>:t('Checking membership…|അംഗത്വം പരിശോധിക്കുന്നു…')}</div>;
+ const {members,applications,fee,cutoff,today,admin}=data;
+ const kind=({2:'employment',3:'student',5:'social'})[page];
+ const hidden=(name,value)=><input type="hidden" name={name} value={value}/>;
+ const input=(key,title,max=80)=><label>{t(title)}<input name={key} required minLength={2} maxLength={max} pattern=".*[^ ].*"/></label>;
+ const choice=(key,title)=><label>{t(title)}<select name={key} required defaultValue=""><option value="" disabled>—</option>{t(options[key]).split(',').map((x,i)=><option key={i} value={options[key].split('|')[0].split(',')[i]}>{x}</option>)}</select></label>;
+ const next=new Date(Date.parse(cutoff)+86400000).toISOString().slice(0,10);
+ const info=<p>{t('Membership fee|അംഗത്വ ഫീസ്')} <b>₹{fee}</b> {t('per person. After payment is verified you can download your ID card and apply for services. There is no separate job registration fee.|ഒരാൾക്ക്. പണം ലഭിച്ചതായി സ്ഥിരീകരിച്ചാൽ ഐഡി കാർഡ് ഡൗൺലോഡ് ചെയ്യാനും സേവനങ്ങൾക്ക് അപേക്ഷിക്കാനും കഴിയും. തൊഴിൽ രജിസ്ട്രേഷന് വേറെ ഫീസ് ഇല്ല.')}</p>;
+ if(!data.signed)return <div className="memberBox">{info}<a className="btn" target="_top" href={'/signin-with-chatgpt?return_to='+encodeURIComponent(page===7?'/account':loc.pathname)}>{t('Sign in with ChatGPT|ChatGPT വഴി പ്രവേശിക്കുക')}</a></div>;
+ if(review&&!admin)return <p>{t('Administrator access required.|അഡ്മിൻ അനുമതി ആവശ്യമാണ്.')}</p>;
+ if(page===14)return <div className="memberBox">{info}
+ <p>{t('Apply in your own name. Students under 18 need a parent or guardian to confirm approval with the office.|സ്വന്തം പേരിൽ അപേക്ഷിക്കുക. 18 വയസ്സിൽ താഴെയുള്ളവർക്ക് രക്ഷിതാവിന്റെ സമ്മതം ഓഫീസിൽ സ്ഥിരീകരിക്കണം.')}</p>
+ <form onSubmit={submit('join')}>
+ <fieldset disabled={busy}><legend>{t('Who is joining?|ആർക്കാണ് അംഗത്വം?')}</legend>
+ <div className="row">{[false,true].map(v=><label key={String(v)}><input type="radio" name="kind" value={v?'student':'adult'} checked={student===v} onChange={()=>change(v)}/> {t(v?'Student under 18|18 വയസ്സിൽ താഴെയുള്ള വിദ്യാർത്ഥി':'Adult 18+|18 വയസ്സ് തികഞ്ഞവർ')}</label>)}</div>
+ <div className="fields" key={String(student)}>
+ {input('name',student?'Student’s full name|വിദ്യാർത്ഥിയുടെ പേര്':'Full name|പൂർണ്ണനാമം')}
+ <label>{t('Date of birth|ജനനത്തീയതി')}<input type="date" name="dob" min={student?next:'1900-01-01'} max={student?today:cutoff} required/></label>
+ {choice('district','District|ജില്ല')}
+ <label>{t(student?'Guardian mobile number|രക്ഷിതാവിന്റെ മൊബൈൽ നമ്പർ':'Mobile number|മൊബൈൽ നമ്പർ')} (+91)<input type="tel" name="phone" required pattern="[6-9][0-9]{9}" maxLength={10}/></label>
+ {student&&input('guardian','Parent or guardian name|രക്ഷിതാവിന്റെ പേര്')}
+ </div>
+ {student&&<label><input type="checkbox" name="guardianConsent" required/> {t('I have permission to share my guardian’s contact details. The office will verify their consent before activation.|രക്ഷിതാവിന്റെ ഫോൺ നമ്പർ നൽകാൻ അനുമതിയുണ്ട്. അംഗത്വം സജീവമാക്കുന്നതിന് മുമ്പ് ഓഫീസ് സമ്മതം സ്ഥിരീകരിക്കും.')}</label>}
+ {hidden('fee',fee)}
+ <p><label><input type="checkbox" name="consent" required/> {t('I accept the terms and consent to the use of these details for membership and services.|അംഗത്വത്തിനും സേവനങ്ങൾക്കും വിവരങ്ങൾ ഉപയോഗിക്കാൻ സമ്മതിക്കുന്നു. വ്യവസ്ഥകൾ അംഗീകരിക്കുന്നു.')}</label> <Link target="_blank" to="/terms">{t('Terms|നിബന്ധനകൾ')}</Link> · <Link target="_blank" to="/privacy">{t('Privacy|സ്വകാര്യത')}</Link></p>
+ <p>{t('No money is collected online. Contact the office with your application number to arrange payment.|ഓൺലൈനായി പണം ഈടാക്കില്ല. ഫീസ് അടയ്ക്കാൻ അപേക്ഷ നമ്പറുമായി ഓഫീസിനെ ബന്ധപ്പെടുക.')}</p>
+ <button className="btn">{t('Submit membership application|അംഗത്വ അപേക്ഷ സമർപ്പിക്കുക')}</button>
+ </fieldset></form>{message}{account}</div>;
+ if(kind){
+  const eligible=members.filter(m=>m.approved&&(kind==='social'||(kind==='employment'?m.dob<=cutoff:m.dob>cutoff)));
+  return <div className="memberBox" id="register">
+  <h2>{t(services[kind])}</h2>
+  <p>{t(kind==='employment'?'For active members aged 18 or older. Registration does not guarantee employment.|18 വയസ്സ് തികഞ്ഞ അംഗങ്ങൾക്ക്. ജോലി ഉറപ്പില്ല.':kind==='student'?'For students under 18 with guardian approval.|രക്ഷിതാവിന്റെ സമ്മതമുള്ള 18 വയസ്സിൽ താഴെയുള്ള വിദ്യാർത്ഥികൾക്ക്.':'For active members.|സജീവ അംഗങ്ങൾക്ക്.')}</p>
+  {!eligible.length&&<><p><LockKeyhole size={17}/> {t('You need an approved membership in the correct age group.|ശരിയായ പ്രായവിഭാഗത്തിൽ അംഗീകൃത അംഗത്വം ആവശ്യമാണ്.')}</p>{info}<div className="row">{join}{account}</div></>}
+  {eligible.map(m=>{
+   const existing=applications.find(a=>a.member===m.id&&a.kind===kind);
+   return <div className="memberRow" key={m.id}><h3>{m.name}</h3>
+   {existing?<p>{existing.id} · {t(statusText[existing.status])}</p>:<form onSubmit={submit('apply')}>
+   {hidden('member',m.id)}{hidden('kind',kind)}
+   {kind==='employment'?<>
+   <div className="fields">{choice('qualification',fields.qualification)}{choice('work_experience',fields.work_experience)}{input('skills',fields.skills,400)}{input('interests',fields.interests,400)}</div>
+   <label>{t('Optional résumé|ബയോഡാറ്റ (നിർബന്ധമില്ല)')} · PDF ≤ 2 MB<input type="file" name="resume" accept="application/pdf"/></label>
+   </>:<>{kind==='student'&&input('grade',fields.grade)}<label>{t(fields.support)}<textarea name="support" maxLength={400} required/></label></>}
+   <button className="btn" disabled={busy}>{t('Submit application|അപേക്ഷ സമർപ്പിക്കുക')}</button></form>}</div>
+  })}{message}{eligible.length>0&&account}</div>
+ }
+ return <div className="memberBox">
+ <div className="row">{review?account:join}{admin&&!review&&<Link className="textlink" to="/dashboard">{t('Admin review|അഡ്മിൻ പരിശോധന')}</Link>}<a target="_top" href="/signout-with-chatgpt?return_to=%2F">{t('Sign out|പുറത്തുകടക്കുക')}</a></div>
+ {review&&<form className="memberRow" onSubmit={submit('fee')}><label>{t('Fee for new applications (₹)|പുതിയ അപേക്ഷകൾക്കുള്ള ഫീസ് (₹)')}<input type="number" name="fee" defaultValue={fee} min="1" max="100000" required/></label><button className="btn" disabled={busy}>{t('Save fee|ഫീസ് മാറ്റുക')}</button></form>}
+ {message}
+ {!members.length&&<p>{t('No applications yet.|ഇതുവരെ അപേക്ഷകളില്ല.')}</p>}
+ {members.map(m=><div key={m.id} className="memberRow">
+ <small>{m.id} · {m.district}</small>
+ <h3>{m.name}</h3>
+ <p>{t('Membership|അംഗത്വം')} · ₹{m.fee} · <strong>{t(m.approved?'Active|സജീവം':m.guardian?'Awaiting guardian approval and payment verification|രക്ഷിതാവിന്റെ സമ്മതവും ഫീസ് സ്ഥിരീകരണവും കാത്തിരിക്കുന്നു':'Awaiting payment verification|ഫീസ് സ്ഥിരീകരണം കാത്തിരിക്കുന്നു')}</strong></p>
+ {review&&<p>{m.dob} · {m.guardian&&t('Guardian|രക്ഷിതാവ്')+' '+m.guardian+' · '}{m.phone}</p>}
+ {!m.approved&&(!review?<><p>{t('Call the office with the reference above to arrange payment. After verification, return here to download your card.|ഫീസ് അടയ്ക്കാൻ മുകളിലെ നമ്പറുമായി ഓഫീസിൽ ബന്ധപ്പെടുക. സ്ഥിരീകരിച്ചശേഷം ഇവിടെ കാർഡ് ലഭിക്കും.')}</p>
+ {m.guardian&&<p>{t('Your guardian must confirm consent directly with the office before activation.|അംഗത്വം സജീവമാക്കുന്നതിന് മുമ്പ് രക്ഷിതാവ് ഓഫീസിൽ നേരിട്ട് സമ്മതം അറിയിക്കണം.')}</p>}
+ <a className="textlink" href="tel:+918075005115">+91 80750 05115</a></>:<form onSubmit={submit('approve')}>
+ {hidden('member',m.id)}{hidden('fee',m.fee)}
+ <label>{t('Payment receipt or transaction reference|പണം അടച്ച രസീത് നമ്പർ')}<input name="receipt" minLength={3} maxLength={64} required/></label>
+ {m.guardian&&<p><label><input required name="guardianVerified" type="checkbox"/> {t('I contacted the guardian and verified their approval for this student.|രക്ഷിതാവുമായി ബന്ധപ്പെട്ട് സമ്മതം സ്ഥിരീകരിച്ചു.')}</label></p>}
+ <label><input type="checkbox" required name="verified"/> {t('I verified payment of|ലഭിച്ചതായി സ്ഥിരീകരിക്കുന്നു')} ₹{m.fee}</label>
+ <button className="btn" disabled={busy}>{t('Activate membership|അംഗത്വം സജീവമാക്കുക')}</button></form>)}
+ {m.approved&&!review&&<div className="row"><button className="btn" onClick={()=>card(m).catch(()=>err('offline'))}><Download size={18}/>{t('Download ID card|ഐഡി കാർഡ് ഡൗൺലോഡ് ചെയ്യുക')}</button>
+ <Link className="textlink" to={m.dob<=cutoff?'/employment':'/student-welfare'}>{t(services[m.dob<=cutoff?'employment':'student'])}</Link>
+ <Link className="textlink" to="/social-service">{t(services.social)}</Link></div>}
+ {applications.filter(a=>a.member===m.id).map(a=><div key={a.id} className="memberRow"><b>{t(services[a.kind])} · {t(statusText[a.status])}</b><p>{a.id}</p>
+ {review&&<>{Object.entries(JSON.parse(a.details)).map(([k,v])=>k==='resume'?<form key={k} onSubmit={submit('resume')}>{hidden('app',a.id)}<button className="textlink" disabled={busy}>{t('Download résumé|ബയോഡാറ്റ ഡൗൺലോഡ് ചെയ്യുക')}</button></form>:<p key={k}>{t(fields[k])} · {String(v)}</p>)}
+ <form onSubmit={submit('status')}>{hidden('app',a.id)}<select name="status" defaultValue={a.status}>{Object.keys(statusText).map(k=><option key={k} value={k}>{t(statusText[k])}</option>)}</select><button className="btn" disabled={busy}>{t('Update status|നില മാറ്റുക')}</button></form></>}
+ </div>)}
+ </div>)}
+ </div>
 }

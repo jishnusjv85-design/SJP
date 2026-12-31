@@ -415,3 +415,13 @@ header .brand img,.drawer .brand img {mix-blend-mode:multiply}
  .brand img{width:53px;height:53px}
  .brand{font-size:24px;gap:7px}
 }
+.memberBox{max-width:890px;margin:26px 0;padding:clamp(16px,3vw,42px);border:1px solid var(--rule);border-top:4px solid var(--primary);background:white;overflow-wrap:anywhere}
+.memberBox p{margin:16px 0}
+.memberBox fieldset{margin:24px 0;padding:0;border:0;min-width:0}
+.memberBox legend{font-weight:bold;margin-bottom:12px}
+.memberBox .fields{margin-top:22px}
+.memberBox input[type=radio],.memberBox input[type=checkbox]{display:inline;width:18px;height:18px;vertical-align:middle;accent-color:var(--primary);margin:0 6px 0 0}
+.memberBox [role=alert]{color:#8e3017;background:#fff2eb;padding:15px}
+.memberRow{border-top:1px solid var(--rule);margin-top:24px;padding-top:22px}
+.memberRow h3{margin:12px 0}
+.memberBox a:not(.btn){text-decoration:underline}

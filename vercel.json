@@ -1,1 +1,1 @@
-{"rewrites":[{"source":"/(.*)","destination":"/index.html"}]}
+{"buildCommand":"npx vite build","rewrites":[{"source":"/(.*)","destination":"/index.html"}]}

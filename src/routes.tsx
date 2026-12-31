@@ -33,7 +33,7 @@ import {
   Share2,
 } from "lucide-react";
 import * as D from "@radix-ui/react-dialog";
-import { Portal, options, db } from "./Portal";
+import { Portal, options } from "./Portal";
 import { Directory } from "./Directory";
 import "@fontsource/dm-serif-display";
 import "@fontsource/manrope/500.css";
@@ -55,6 +55,7 @@ const paths = [
   "/terms",
   "/disclaimer",
   "/faq",
+  "/membership",
   "*",
 ];
 const labels = [
@@ -72,6 +73,7 @@ const labels = [
   "Terms and Conditions|നിബന്ധനകൾ",
   "Disclaimer|നിരാകരണം",
   "FAQ|ചോദ്യങ്ങൾ",
+  "Membership|അംഗത്വം",
   "Page not found|പേജ് കണ്ടെത്തിയില്ല",
 ];
 export const wa = (s: string) =>
@@ -89,7 +91,7 @@ function LanguageProvider() {
     toggleLang = () => setLang(ml ? "en" : "ml");
   const { pathname, hash, search } = useLocation(),
     idx = paths.indexOf(pathname),
-    i = idx < 0 ? 14 : idx;
+    i = idx < 0 ? 15 : idx;
   E(() => {
     localStorage["sjpp.language"] = lang;
     document.documentElement.lang = lang;
@@ -131,9 +133,9 @@ function LanguageProvider() {
         <Bookmark size={19} />
         {saved.length}
       </Link>
-        <Link className="login" onClick={() => set(false)} to="/login">
+        <Link className="login" onClick={() => set(false)} to="/account">
           <UserRound size={17} />
-          {t(labels[7])}
+          {t(labels[8])}
         </Link>
 
       <button
@@ -176,8 +178,8 @@ function LanguageProvider() {
       <header>
         {brand}
         <nav>{links}</nav>
-        <Link className="btn desk" to="/contact">
-          {t(labels[6])} <ArrowUpRight size={16}/>
+        <Link className="btn desk" to="/membership">
+          {t(labels[14])} <ArrowUpRight size={16}/>
         </Link>
         <button className="mobile" aria-label="Menu" onClick={() => set(true)}>
           <Menu />
@@ -192,7 +194,7 @@ function LanguageProvider() {
               <X />
             </D.Close>
             {links}
-            <Link to="/contact">{t(labels[6])}</Link>
+            <Link to="/membership">{t(labels[14])}</Link><Link to="/contact">{t(labels[6])}</Link>
             <div className="row">{actions}</div>
           </D.Content>
         </D.Portal>
@@ -206,16 +208,14 @@ function LanguageProvider() {
               element={
                 j === 0 ? (
                   <Home />
-                ) : j === 7 ? (
-                  <Portal page={7} />
                 ) : (
                   <article key={j}>
                     <small>SJPP · {t("Kerala|കേരളം")}</small>
                     <h1>{t(labels[j])}</h1>
                     {j === 4 ? (
                       <Directory key={search} only={!!search} />
-                    ) : [2, 8, 9].includes(j) ? (
-                      <Portal page={j} />
+                    ) : [2, 3, 5, 7, 8, 9, 14].includes(j) ? (
+                      <><Portal page={j} />{[3,5].includes(j)&&<Content i={j}/>}</>
                     ) : (
                       <Content i={j} />
                     )}
@@ -238,7 +238,7 @@ function LanguageProvider() {
           </div>
           <div>
             <strong>{t("Quick links|പ്രധാന ലിങ്കുകൾ")}</strong>
-            {[0, 1, 13, 6].map(j => <Link key={j} to={paths[j]}>{t(labels[j])}</Link>)}
+            {[14, 8, 1, 13, 6].map(j => <Link key={j} to={paths[j]}>{t(labels[j])}</Link>)}
           </div>
           <div>
             <strong>{t("Get in touch|ബന്ധപ്പെടുക")}</strong>
@@ -288,9 +288,9 @@ function Home() {
         <div className="opening">
           <small>{t("Sadharan Janatha Parivar Party|സാധാരണ ജനതാ പരിവാർ പാർട്ടി")}</small>
           <h1>{t("Work and welfare|തൊഴിലും ക്ഷേമവും")}<br/><em>{t("in Kerala|കേരളത്തിൽ")}</em></h1>
-          <p>{t("Register with SJPP for help finding work, check government schemes or ask about support for a student.|തൊഴിൽ സഹായത്തിനായി രജിസ്റ്റർ ചെയ്യാം. സർക്കാർ പദ്ധതികളെക്കുറിച്ചും വിദ്യാർത്ഥികൾക്കുള്ള സഹായത്തെക്കുറിച്ചും അറിയാം.")}</p>
+          <p>{t("Join SJP to apply for employment or student support. You can browse government schemes without joining.|തൊഴിൽ, വിദ്യാർത്ഥി സഹായങ്ങൾക്ക് അപേക്ഷിക്കാൻ അംഗമാകുക. സർക്കാർ പദ്ധതികൾ കാണാൻ അംഗത്വം ആവശ്യമില്ല.")}</p>
           <div className="row">
-            <Link className="btn" to="/employment#register">{t("Job registration|തൊഴിൽ രജിസ്ട്രേഷൻ")} <ArrowUpRight size={19}/></Link>
+            <Link className="btn" to="/membership">{t("Become a member|അംഗമാകുക")} <ArrowUpRight size={19}/></Link>
             <Link className="textlink" to="/schemes">{t("Browse schemes|പദ്ധതികൾ കാണുക")} <ArrowRight size={17}/></Link>
           </div>
         </div>
@@ -363,8 +363,8 @@ function Home() {
         </div>
         <div className="entries">
           {[
-            "Anyone aged 18 or older can register for free. Membership and a job card together cost ₹100 per person.|18 വയസ്സ് തികഞ്ഞവർക്ക് രജിസ്ട്രേഷൻ സൗജന്യമാണ്. അംഗത്വത്തിനും ജോബ് കാർഡിനും കൂടി ഒരാൾക്ക് ₹100.",
-            "Ask about school supplies, scholarships and study support for children aged 10 to 18.|10 മുതൽ 18 വയസ്സുവരെയുള്ള കുട്ടികൾക്കുള്ള പഠനോപകരണങ്ങൾ, സ്കോളർഷിപ്പുകൾ, പഠനസഹായം എന്നിവയെക്കുറിച്ച് ചോദിക്കാം.",
+            "Anyone aged 18 or older with an active membership can register for jobs at no extra charge.|18 വയസ്സ് തികഞ്ഞ അംഗങ്ങൾക്ക് അധിക ഫീസില്ലാതെ തൊഴിലിന് രജിസ്റ്റർ ചെയ്യാം.",
+            "Ask about school supplies and scholarships. Students under 18 register with guardian approval.|പഠനോപകരണങ്ങളും സ്കോളർഷിപ്പുകളും. 18 വയസ്സിൽ താഴെയുള്ളവർക്ക് രക്ഷിതാവിന്റെ സമ്മതം ആവശ്യമാണ്.",
             "Search by topic or applicant group, then check the rules on the official website.|വിഷയമോ അപേക്ഷകരുടെ വിഭാഗമോ തിരഞ്ഞെടുത്ത് ഔദ്യോഗിക സൈറ്റിൽ നിബന്ധനകൾ പരിശോധിക്കാം.",
             "Request help for a household or offer your time as a volunteer in your district.|കുടുംബത്തിന് സഹായം തേടാം. ജില്ലയിൽ സന്നദ്ധപ്രവർത്തനത്തിന് താൽപര്യമുണ്ടെങ്കിൽ അറിയിക്കാം."
           ].map((line,j)=><Link key={j} to={paths[j+2]}>
@@ -382,24 +382,19 @@ function Home() {
 }
 function Content({ i }) {
   const { t } = useSite();
-  const msg = (s) => (
-    <a className="btn" key={s} href={wa(t(s))}>
-      {t(s)}
-    </a>
-  );
   return (
     <div className="prose">
 
       {t(
         {
           1: "Sadharan Janatha Parivar Party, Kerala|സാധാരണ ജനതാ പരിവാർ പാർട്ടി, കേരളം",
-          3: "Learning support for ages 10–18|10–18 പ്രായക്കാർക്കുള്ള പഠനസഹായം",
+          3: "Support for students under 18|18 വയസ്സിൽ താഴെയുള്ള വിദ്യാർത്ഥികൾക്കുള്ള സഹായം",
           5: "Tell us which district you live in and what help you need. We can check what is available locally.|നിങ്ങളുടെ ജില്ലയും ആവശ്യമുള്ള സഹായവും അറിയിക്കുക. പ്രദേശത്ത് എന്ത് സഹായം ലഭ്യമാണെന്ന് പരിശോധിക്കാം.",
           6: "Kerala, India · WhatsApp +91 8075005115|കേരളം, ഇന്ത്യ · വാട്സ്ആപ്പ് +91 8075005115",
-          10: "Language and bookmarks stay in this browser. When registration is available, SJPP uses your contact information, birth date, work profile and optional résumé for employment support. Authorised administrators can access applications. Contact SJPP to request corrections or deletion. WhatsApp opens a third-party service.|ഭാഷയും ബുക്ക്മാർക്കുകളും ബ്രൗസറിൽ സൂക്ഷിക്കുന്നു. രജിസ്ട്രേഷൻ ലഭ്യമാകുമ്പോൾ തൊഴിൽ സഹായത്തിനായി ബന്ധപ്പെടാനുള്ള വിവരങ്ങൾ, ജനനത്തീയതി, ജോലി വിവരങ്ങൾ, ബയോഡാറ്റ എന്നിവ ഉപയോഗിക്കും. അംഗീകൃത അഡ്മിനുകൾക്ക് അപേക്ഷകൾ കാണാം. തിരുത്താനോ നീക്കാനോ ബന്ധപ്പെടുക. വാട്സ്ആപ്പ് ബാഹ്യ സേവനമാണ്.",
-          11: "Applicants must be 18 or older and provide accurate information. Employment registration is free. The combined fee for membership and the job card is ₹100 per candidate. Payment does not guarantee placement. Employers make hiring decisions. Never send payments or passwords through chat.|അപേക്ഷകർക്ക് 18 വയസ്സ് തികയണം. ശരിയായ വിവരങ്ങൾ നൽകുക. തൊഴിൽ രജിസ്ട്രേഷൻ സൗജന്യമാണ്. അംഗത്വത്തിനും ജോബ് കാർഡിനും കൂടി ഒരാൾക്ക് ആകെ ₹100 ആണ്. ജോലി ഉറപ്പില്ല. നിയമനം തൊഴിലുടമ തീരുമാനിക്കും. ചാറ്റിൽ പണമോ പാസ്‌വേഡോ അയക്കരുത്.",
+          10: "We store membership details, guardian contacts where applicable, payment references, applications and optional résumés for review by authorised staff. Your ID card omits contact details and birth date. Contact the office about corrections or deletion. Bookmarks and language stay on your device.|അംഗത്വ വിവരങ്ങൾ, രക്ഷിതാവിന്റെ ഫോൺ നമ്പർ, രസീത് നമ്പർ, അപേക്ഷകൾ, ബയോഡാറ്റ എന്നിവ അംഗീകൃത ഉദ്യോഗസ്ഥർക്ക് പരിശോധിക്കാൻ സൂക്ഷിക്കുന്നു. ഐഡി കാർഡിൽ ഫോൺ നമ്പറും ജനനത്തീയതിയും ഉണ്ടാകില്ല. തിരുത്താനോ നീക്കാനോ ഓഫീസിനെ ബന്ധപ്പെടുക.",
+          11: "Membership requires payment of the fee shown when applying. Under-18 applicants need guardian approval. Active members aged 18 or older can register for jobs at no extra charge. Registration does not guarantee employment. Never send passwords or payments over chat.|അപേക്ഷിക്കുമ്പോൾ കാണിക്കുന്ന ഫീസ് അടയ്ക്കണം. 18 വയസ്സിൽ താഴെയുള്ളവർക്ക് രക്ഷിതാവിന്റെ സമ്മതം വേണം. 18 വയസ്സ് തികഞ്ഞ അംഗങ്ങൾക്ക് തൊഴിൽ രജിസ്ട്രേഷൻ സൗജന്യമാണ്. ജോലി ഉറപ്പില്ല. ചാറ്റിൽ പണമോ പാസ്‌വേഡോ അയക്കരുത്.",
           12: "SJPP is an independent organisation and is not a government body. Scheme information is guidance only. Apply through official channels and confirm current rules with the relevant authority.|എസ്‌ജെപിപി സ്വതന്ത്ര സംഘടനയാണ്, സർക്കാർ സ്ഥാപനമല്ല. പദ്ധതി വിവരങ്ങൾ മാർഗനിർദേശത്തിന് മാത്രം. അധികാരികളുമായി വ്യവസ്ഥകൾ പരിശോധിച്ച് ഔദ്യോഗികമായി അപേക്ഷിക്കുക.",
-          14: "404 · Page not found · പേജ് കണ്ടെത്തിയില്ല",
+          15: "404 · Page not found · പേജ് കണ്ടെത്തിയില്ല",
         }[i] || "",
       )}
       {i === 1 && (
@@ -424,17 +419,7 @@ function Content({ i }) {
                 <li key={a}>{a}</li>
               ))}
           </ul>
-          <div className="row">
-            {i === 3
-              ? msg(
-                  "Enquire About Student Welfare|വിദ്യാർത്ഥി ക്ഷേമത്തെക്കുറിച്ച് അന്വേഷിക്കുക",
-                )
-              : [
-                  "Become a Volunteer|സന്നദ്ധ പ്രവർത്തകനാകുക",
-                  "Request Assistance|സഹായം അഭ്യർത്ഥിക്കുക",
-                  "Contact Our Team|ടീമുമായി ബന്ധപ്പെടുക",
-                ].map(msg)}
-          </div>
+
         </>
       )}
       {i === 6 && (
@@ -474,17 +459,15 @@ function Content({ i }) {
             <summary>{t(q)}</summary>
             {t(
               [
-                "Employment registration is free. The combined fee for membership and the job card is ₹100 per candidate. This does not guarantee a job.|തൊഴിൽ രജിസ്ട്രേഷൻ സൗജന്യമാണ്. അംഗത്വത്തിനും ജോബ് കാർഡിനും കൂടി ഒരാൾക്ക് ആകെ ₹100 ആണ്. ജോലി ഉറപ്പില്ല.",
-                "Anyone aged 18 or above, with any education level.|18 വയസ്സ് പൂർത്തിയായ ആർക്കും.",
+                "Employment registration is free for active adult members. The current membership fee is shown on the membership page.|പ്രായപൂർത്തിയായ അംഗങ്ങൾക്ക് തൊഴിൽ രജിസ്ട്രേഷൻ സൗജന്യമാണ്. അംഗത്വ ഫീസ് അംഗത്വ പേജിൽ കാണാം.",
+                "Anyone aged 18 or older can apply for adult membership. Students under 18 need guardian approval.|18 വയസ്സ് തികഞ്ഞവർക്ക് മുതിർന്നവരുടെ അംഗത്വം ലഭിക്കും. വിദ്യാർത്ഥികൾക്ക് 18 വയസ്സിൽ താഴെയാണെങ്കിൽ രക്ഷിതാവിന്റെ സമ്മതം വേണം.",
                 "No. Placement depends on vacancies.|ഇല്ല. നിയമനം ഒഴിവുകളെ ആശ്രയിക്കും.",
-                db
-                  ? "Use your ID and email on the employment page.|തൊഴിൽ പേജിൽ ഐഡിയും ഇമെയിലും നൽകുക."
-                  : "Online tracking is temporarily unavailable.|ഓൺലൈൻ പരിശോധന ഇപ്പോൾ ലഭ്യമല്ല.",
+                "Open My account to check payment approval and service requests.|അംഗത്വവും അപേക്ഷയുടെ നിലയും എന്റെ അക്കൗണ്ടിൽ പരിശോധിക്കുക.",
               ][j],
             )}
           </details>
         ))}
-      {i === 14 && <Link to="/">Home · ഹോം</Link>}
+      {i === 15 && <Link to="/">Home · ഹോം</Link>}
     </div>
   );
 }
