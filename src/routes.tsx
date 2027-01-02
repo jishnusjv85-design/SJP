@@ -153,7 +153,7 @@ function LanguageProvider() {
   );
   const brand = (
     <Link className="brand" to="/" aria-label="SJPP Kerala">
-      <img src="/sjp-logo.webp" width="64" height="64" alt="" />
+      <img src="/sjp-logo.webp?v=key2" width="112" height="56" alt="" />
       {t("Kerala|കേരളം")}
     </Link>
   );

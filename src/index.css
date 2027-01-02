@@ -404,15 +404,15 @@ textarea{min-height:140px}
 }
 .brand img,.account-logo {
   display:block;
-  object-fit:cover;
-  object-position:53% center;
-  border-radius:9px;
+  object-fit:contain;
+  object-position:center;
+  border-radius:4px;
 }
 header .brand img,.drawer .brand img {mix-blend-mode:multiply}
 .menu-title {margin:0 0 25px}
 .account-logo {margin-bottom:22px}
 @media(max-width:930px){
- .brand img{width:53px;height:53px}
+ .brand img{width:88px;height:44px}
  .brand{font-size:24px;gap:7px}
 }
 .memberBox{max-width:890px;margin:26px 0;padding:clamp(16px,3vw,42px);border:1px solid var(--rule);border-top:4px solid var(--primary);background:white;overflow-wrap:anywhere}

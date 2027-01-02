@@ -27,7 +27,7 @@ const fields={qualification:'Qualification|വിദ്യാഭ്യാസം'
 function download(url:string,name:string){const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 async function card(m){
  if(!m.approved)return;
- const img=new Image();img.src='/sjp-logo.webp';await img.decode();await document.fonts.ready;
+ const img=new Image();img.src='/sjp-logo.webp?v=key2';await img.decode();await document.fonts.ready;
  const c=document.createElement('canvas');c.width=1080;c.height=680;
  const g=c.getContext('2d')!;
  function rect(color,x,y,w,h){g.fillStyle=color;g.fillRect(x,y,w,h)}
@@ -35,7 +35,7 @@ async function card(m){
   g.fillStyle=color;g.font='700 '+size+'px Manrope, "Noto Sans Malayalam", sans-serif';g.fillText(text,x,y,width)
  }
  rect('#fffefa',0,0,1080,680);rect('#0a3b32',0,0,1080,183);rect('#e77c3e',0,183,1080,8);
- g.drawImage(img,72,23,354,354,53,25,132,132);
+ g.drawImage(img,29,50,166,83);
  write('Sadharan Janatha Parivar Party',214,83,44,'white',830);
  write('KERALA    /    MEMBERSHIP CARD',214,137,26,'#d7eae3');
  write(m.name,55,297,58);write(m.id,55,365,37);
