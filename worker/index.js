@@ -10,11 +10,15 @@ async function api(req,env,url){
  const owner=req.headers.get('oai-authenticated-user-id'),email=req.headers.get('oai-authenticated-user-email');
  const admin=!!(owner && email && env.SJP_ADMIN_EMAIL && email.toLowerCase()===env.SJP_ADMIN_EMAIL.toLowerCase());
  const q=(sql,...args)=>env.DB.prepare(sql).bind(...args);
- const fee=(await q('SELECT fee FROM settings WHERE id=1').first())?.fee??100;
- const {today,cutoff}=dates();
+ const regularFee=(await q('SELECT fee FROM settings WHERE id=1').first())?.fee??50;
+ const submitted=Date.now();
+ const {today,cutoff}=dates(submitted);
+ const early=today<='2027-01-20';
+ const fee=early?20:regularFee;
+ if(url.pathname==='/api/price'&&req.method==='GET')return respond({early,fee,regularFee});
  const route=url.pathname.slice(5);
  if(route==='state'&&req.method==='GET'){
-  const basic={fee,today,cutoff,admin,signed:!!(owner&&email),members:[],applications:[]};
+  const basic={early,regularFee,fee,today,cutoff,admin,signed:!!(owner&&email),members:[],applications:[]};
   if(!basic.signed)return respond(basic);
   const review=admin&&url.searchParams.get('review')==='1';
   const filter=review?[]:[owner];
@@ -29,7 +33,7 @@ async function api(req,env,url){
  const read=(k,max=120,min=1)=>{
   const v=f.get(k);if(typeof v!=='string'||v.trim().length<min||v.trim().length>max||/[\x00-\x08\x0e-\x1f]/.test(v))fail('invalid');return v.trim().replace(/\s+/g,' ');
  };
- const now=new Date().toISOString();
+ const now=new Date(submitted).toISOString();
  if(route==='join'){
   const dob=read('dob',10),name=read('name',80,2),district=read('district'),phone=read('phone',10);
   if(!/^\d{4}-\d\d-\d\d$/.test(dob)||!Number.isFinite(Date.parse(dob))||new Date(dob).toISOString().slice(0,10)!==dob||dob>today||dob<'1900-01-01'||!districts.includes(district)||!/^[6-9]\d{9}$/.test(phone)||f.get('consent')!=='on')fail('invalid');
@@ -37,7 +41,7 @@ async function api(req,env,url){
   if(minor!==(f.get('kind')==='student')||(!minor&&f.get('kind')!=='adult'))fail('age');
   if(minor&&f.get('guardianConsent')!=='on')fail('guardian');
   if(+read('fee')!==fee)fail('changed',409);
-  const result=await q('INSERT INTO members(id,owner,name,dob,district,phone,guardian,fee,created) SELECT ?,?,?,?,?,?,?,?,? WHERE ?=coalesce((select fee from settings where id=1),100)','SJP-'+id(),owner,name,dob,district,phone,minor?read('guardian',80,2):'',fee,now,fee).run();
+  const result=await q('INSERT INTO members(id,owner,name,dob,district,phone,guardian,fee,created) SELECT ?,?,?,?,?,?,?,?,? WHERE ?=1 OR ?=coalesce((select fee from settings where id=1),50)','SJP-'+id(),owner,name,dob,district,phone,minor?read('guardian',80,2):'',fee,now,early?1:0,fee).run();
   if(!result.meta.changes)fail('changed',409);
  }else if(route==='apply'){
   const member=read('member'),kind=read('kind');

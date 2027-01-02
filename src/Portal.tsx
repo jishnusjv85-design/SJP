@@ -44,6 +44,26 @@ async function card(m){
  rect('#eaf3ed',0,581,1080,99);write('For SJP membership only. Not a government ID.',55,642,26);
  c.toBlob(b=>{if(b)download(URL.createObjectURL(b),m.id+'.png')});
 }
+const offerEnd=Date.parse('2027-01-21T00:00:00+05:30');
+export function MembershipPrice({pricing}: {pricing?:any}){
+ const {t}=useSite();
+ const [cost,setCost]=useState({early:Date.now()<offerEnd,regularFee:50});
+ useEffect(()=>{
+  if(pricing)return;
+  const update=()=>fetch('/api/price',{cache:'no-store'}).then(r=>r.json()).then(v=>{
+   if(typeof v.early==='boolean'&&Number.isInteger(v.regularFee))setCost(v);
+  }).catch(()=>{});
+  update();
+  const left=offerEnd-Date.now();
+  const timer=left>0&&left<2147483000?setTimeout(()=>{setCost(v=>({...v,early:false}));update()},left+100):undefined;
+  return ()=>clearTimeout(timer);
+ },[pricing]);
+ const {early,regularFee}=pricing||cost;
+ return <div className="membership-price">
+  <strong>{t(early?'Early membership|പ്രത്യേക അംഗത്വ നിരക്ക്':'Membership fee|അംഗത്വ ഫീസ്')} ₹{early?20:regularFee}</strong>
+  {early&&<span>{t('Through 20 January 2027|2027 ജനുവരി 20 വരെ')} · ₹{regularFee} {t('from 21 January|ജനുവരി 21 മുതൽ')}</span>}
+ </div>
+}
 export function Portal({page}){
  const {t}=useSite(),nav=useNavigate(),loc=useLocation();
  const [data,set]=useState<any>(),[busy,wait]=useState(false),[error,err]=useState(''),[note,say]=useState(''),[student,change]=useState(false);
@@ -54,6 +74,14 @@ export function Portal({page}){
   const d=await r.json();if(!Array.isArray(d.members))throw Error('offline');set(d)
  }
  useEffect(()=>{refresh().catch(()=>err('offline'))},[]);
+ useEffect(()=>{
+  if(!data?.early)return;
+  const ms=offerEnd-Date.now();
+  if(ms>0&&ms<2147483000){
+   const timer=setTimeout(()=>refresh().catch(()=>err('offline')),ms+100);
+   return ()=>clearTimeout(timer)
+  }
+ },[data?.early]);
  const submit=(action:string)=>async(e)=>{
   e.preventDefault();if(busy)return;const f=new FormData(e.currentTarget);wait(true);say('');err('');
   try{
@@ -75,7 +103,7 @@ export function Portal({page}){
  const input=(key,title,max=80)=><label>{t(title)}<input name={key} required minLength={2} maxLength={max} pattern=".*[^ ].*"/></label>;
  const choice=(key,title)=><label>{t(title)}<select name={key} required defaultValue=""><option value="" disabled>—</option>{t(options[key]).split(',').map((x,i)=><option key={i} value={options[key].split('|')[0].split(',')[i]}>{x}</option>)}</select></label>;
  const next=new Date(Date.parse(cutoff)+86400000).toISOString().slice(0,10);
- const info=<p>{t('Membership fee|അംഗത്വ ഫീസ്')} <b>₹{fee}</b> {t('per person. After payment is verified you can download your ID card and apply for services. There is no separate job registration fee.|ഒരാൾക്ക്. പണം ലഭിച്ചതായി സ്ഥിരീകരിച്ചാൽ ഐഡി കാർഡ് ഡൗൺലോഡ് ചെയ്യാനും സേവനങ്ങൾക്ക് അപേക്ഷിക്കാനും കഴിയും. തൊഴിൽ രജിസ്ട്രേഷന് വേറെ ഫീസ് ഇല്ല.')}</p>;
+ const info=<><MembershipPrice pricing={data}/><p>{t('Membership fee|അംഗത്വ ഫീസ്')} <b>₹{fee}</b> {t('per person. After payment is verified you can download your ID card and apply for services. There is no separate job registration fee.|ഒരാൾക്ക്. പണം ലഭിച്ചതായി സ്ഥിരീകരിച്ചാൽ ഐഡി കാർഡ് ഡൗൺലോഡ് ചെയ്യാനും സേവനങ്ങൾക്ക് അപേക്ഷിക്കാനും കഴിയും. തൊഴിൽ രജിസ്ട്രേഷന് വേറെ ഫീസ് ഇല്ല.')}</p></>;
  if(!data.signed)return <div className="memberBox">{info}<a className="btn" target="_top" href={'/signin-with-chatgpt?return_to='+encodeURIComponent(page===7?'/account':loc.pathname)}>{t('Sign in with ChatGPT|ChatGPT വഴി പ്രവേശിക്കുക')}</a></div>;
  if(review&&!admin)return <p>{t('Administrator access required.|അഡ്മിൻ അനുമതി ആവശ്യമാണ്.')}</p>;
  if(page===14)return <div className="memberBox">{info}
@@ -116,7 +144,7 @@ export function Portal({page}){
  }
  return <div className="memberBox">
  <div className="row">{review?account:join}{admin&&!review&&<Link className="textlink" to="/dashboard">{t('Admin review|അഡ്മിൻ പരിശോധന')}</Link>}<a target="_top" href="/signout-with-chatgpt?return_to=%2F">{t('Sign out|പുറത്തുകടക്കുക')}</a></div>
- {review&&<form className="memberRow" onSubmit={submit('fee')}><label>{t('Fee for new applications (₹)|പുതിയ അപേക്ഷകൾക്കുള്ള ഫീസ് (₹)')}<input type="number" name="fee" defaultValue={fee} min="1" max="100000" required/></label><button className="btn" disabled={busy}>{t('Save fee|ഫീസ് മാറ്റുക')}</button></form>}
+ {review&&<form className="memberRow" onSubmit={submit('fee')}><MembershipPrice pricing={data}/><label>{t('Regular fee from 21 January 2027 (₹)|2027 ജനുവരി 21 മുതലുള്ള സാധാരണ ഫീസ് (₹)')}<input type="number" name="fee" defaultValue={data.regularFee} min="1" max="100000" required/></label><button className="btn" disabled={busy}>{t('Save fee|ഫീസ് മാറ്റുക')}</button></form>}
  {message}
  {!members.length&&<p>{t('No applications yet.|ഇതുവരെ അപേക്ഷകളില്ല.')}</p>}
  {members.map(m=><div key={m.id} className="memberRow">

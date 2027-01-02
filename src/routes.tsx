@@ -33,7 +33,7 @@ import {
   Share2,
 } from "lucide-react";
 import * as D from "@radix-ui/react-dialog";
-import { Portal, options } from "./Portal";
+import { Portal, options, MembershipPrice } from "./Portal";
 import { Directory } from "./Directory";
 import "@fontsource/dm-serif-display";
 import "@fontsource/manrope/500.css";
@@ -170,9 +170,7 @@ function LanguageProvider() {
       }}
     >
       <div className="utility">
-        <a href="tel:+918075005115">
-          <Phone size={15} /> +91 80750 05115
-        </a>
+        <Link className="party-title" to="/">SJP PARTY</Link>
         <aside>{actions}</aside>
       </div>
       <header>
@@ -289,6 +287,7 @@ function Home() {
           <small>{t("Sadharan Janatha Parivar Party|സാധാരണ ജനതാ പരിവാർ പാർട്ടി")}</small>
           <h1>{t("Work and welfare|തൊഴിലും ക്ഷേമവും")}<br/><em>{t("in Kerala|കേരളത്തിൽ")}</em></h1>
           <p>{t("Join SJP to apply for employment or student support. You can browse government schemes without joining.|തൊഴിൽ, വിദ്യാർത്ഥി സഹായങ്ങൾക്ക് അപേക്ഷിക്കാൻ അംഗമാകുക. സർക്കാർ പദ്ധതികൾ കാണാൻ അംഗത്വം ആവശ്യമില്ല.")}</p>
+          <MembershipPrice />
           <div className="row">
             <Link className="btn" to="/membership">{t("Become a member|അംഗമാകുക")} <ArrowUpRight size={19}/></Link>
             <Link className="textlink" to="/schemes">{t("Browse schemes|പദ്ധതികൾ കാണുക")} <ArrowRight size={17}/></Link>
